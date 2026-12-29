@@ -2,8 +2,9 @@
 
 **Accessibility-focused employment discovery with explainable job matching**
 
-Project by Sura Keelani · Full-stack application and applied NLP ·
-Private, locally evaluated portfolio prototype · Provisional candidate 0.1.0-rc.1
+Original collaborative academic project · Portfolio refactor and engineering
+validation led by Sura Keelani · Full-stack application and applied NLP ·
+Locally evaluated prototype, not publicly deployed · Provisional candidate 0.1.0-rc.1
 
 ## The problem
 
@@ -169,8 +170,8 @@ real-world ranking validation and public release are deferred.
   accessibility, logging and HTTPS staging rehearsals; 233 Python and
   eight Node tests passed on the documented candidate CI run.
 
-The summary and CV bullets may be used independently of the private source
-repository. Don't claim production deployment, paid client work, RAG, autonomous
+The summary and CV bullets describe the portfolio refactor and may be used
+independently of the source snapshot. Don't claim production deployment, paid client work, RAG, autonomous
 agents, certifications or results from real users.
 
 ## Suggested visual evidence for a future demo or portfolio page
@@ -186,9 +187,9 @@ private repository history. No screenshots or live-host links are fabricated.
 4. User-controlled application tracking or moderation on fictional records.
 5. Architecture diagram and simple before/after performance comparison.
 
-Keep the private runbooks and raw CI artifacts in the private repository;
-share only the sanitized case-study summary and approved synthetic screenshots
-on a public portfolio. This document does not modify the public portfolio.
+Keep the original repository history and raw CI artifacts private. This
+source-only edition omits personal records and legacy screenshots; public
+showcase materials should use approved synthetic screenshots.
 
 ## What comes next
 

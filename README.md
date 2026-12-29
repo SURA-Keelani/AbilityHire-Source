@@ -7,8 +7,16 @@ disabilities can discover relevant opportunities without turning accessibility
 needs into a candidate-ranking signal. Job seekers control their search, employers
 manage vacancies and applications, and administrators moderate reported listings.
 
-**Project status:** private, locally validated release candidate (`0.1.0-rc.1`,
-provisional). Not deployed publicly; not approved for production use.
+**Project status:** source-only portfolio edition, based on a locally validated
+release candidate (`0.1.0-rc.1`, provisional). Not deployed publicly; not approved
+for production use.
+
+## Project origin and contributions
+
+AbilityHire began as a collaborative academic project. This portfolio edition
+includes the shared foundation and the subsequent refactoring, engineering
+validation and documentation led by Sura Keelani. The original team project and
+its private history are preserved separately.
 
 ## Product capabilities
 
@@ -138,8 +146,9 @@ release_readiness.py     Offline candidate preflight and input fingerprints
 
 ## Privacy, safety and current scope
 
-Keep the repository private: the legacy Git history may contain sensitive
-records or configuration even after removal from the current tree. Use no real
+This source-only edition starts from a clean Git history and excludes legacy
+screenshots, database exports and personal records. The original repositories
+and historical Git objects remain private. Use no real
 CVs, disability documents, applicant records, database dumps, credentials or
 private certificate material. The release profile excludes held dependencies and
 production PDF upload. External service setup, production monitoring, real
