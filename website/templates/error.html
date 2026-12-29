@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{ 'ar' if arabic else 'en' }}" dir="{{ 'rtl' if arabic else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ code }} · {{ heading }} | AbilityHire</title>
+  <link rel="stylesheet" href="/static/css/abilityhire.css">
+</head>
+<body>
+  <main class="shell section-space" id="main">
+    <a class="wordmark" href="/">{{ 'الرئيسية' if arabic else 'AbilityHire home' }}</a>
+    <section class="path-card">
+      <p class="eyebrow">{{ code }}</p>
+      <h1>{{ heading }}</h1>
+      <p>{{ message }}</p>
+      <p class="error-reference">{{ 'الرقم المرجعي:' if arabic else 'Reference:' }} <bdi>{{ request_id }}</bdi></p>
+      <a class="btn btn-primary" href="/?lang={{ 'ar' if arabic else 'en' }}">{{ 'العودة للرئيسية' if arabic else 'Return home' }}</a>
+    </section>
+  </main>
+</body>
+</html>

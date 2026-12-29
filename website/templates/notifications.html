@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Notifications','الإشعارات') }} | AbilityHire{% endblock %}
+{% block content %}
+<section class="shell workspace section-space">
+{{ shortcuts(session.get('role')) }}
+<div class="workspace-heading"><div><h1>{{ t('Notifications','الإشعارات') }}</h1><p>{{ t('Keep up with activity in your workspace.','تابع النشاط في مساحة العمل.') }}</p></div>{% if notifications %}<form method="post" action="{{ url_for('views.mark_all_read') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}"><input type="hidden" name="tracking_token" value="{{ tracking_token }}"><button class="btn btn-outline">{{ t('Mark all as read','تحديد الكل كمقروء') }}</button></form>{% endif %}</div>
+{% if notifications %}<div class="notification-list">{% for n in notifications %}<article class="path-card notification-row"><div><h3>{{ n.jobtitle or t('Job update','تحديث الوظيفة') }}</h3>{% if n.type=='application_status' %}<p>{{ t('Application status changed to','تغيرت حالة الطلب إلى') }} {{ application_badge(n.application_status) }}</p><p><a class="text-link" href="{{ url_for('views.my_applications') }}">{{ t('Track applications','متابعة الطلبات') }} →</a></p>{% else %}<p>{{ t('A new application was submitted.','تم تقديم طلب توظيف جديد.') if n.type=='application' else n.message }}</p>{% endif %}<small>{{ n.timestamp }}</small></div><span class="tag">{{ t('Unread','غير مقروء') if n.status=='unread' else t('Read','مقروء') }}</span></article>{% endfor %}</div>{% else %}<div class="empty-state"><h3>{{ t('No notifications yet.','لا توجد إشعارات بعد.') }}</h3><p>{% if session.get('role')=='publisher' %}{{ t('New application alerts appear here.','تظهر إشعارات الطلبات الجديدة هنا.') }}{% else %}{{ t('Updates to your application status will appear here.','ستظهر تحديثات حالة طلباتك هنا.') }}{% endif %}</p></div>{% endif %}
+</section>
+{% endblock %}

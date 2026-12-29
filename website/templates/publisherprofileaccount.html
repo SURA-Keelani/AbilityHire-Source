@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Your profile','ملفك الشخصي') }} | AbilityHire{% endblock %}
+{% block content %}
+<section class="shell workspace section-space">
+{{ shortcuts(session.get('role')) }}
+<div class="workspace-heading"><div><h1>{{ t('Your profile','ملفك الشخصي') }}</h1><p>{{ t('Manage your contact information.','إدارة معلومات الاتصال الخاصة بك.') }}</p></div><a class="btn btn-outline" href="{{ url_for('views.edit_publisher_profile') }}">{{ t('Edit profile','تعديل الملف') }}</a></div>
+<div class="account-grid"><aside class="path-card account-identity"><div class="account-avatar" aria-hidden="true">{{ fname[:1]|upper }}{{ lname[:1]|upper }}</div><h2>{{ fname }} {{ lname }}</h2><p>{{ t('Employer','صاحب عمل') }}</p></aside><article class="path-card"><h2>{{ t('Contact details','بيانات الاتصال') }}</h2><dl class="account-details"><div><dt>{{ t('First name','الاسم الأول') }}</dt><dd>{{ fname or '—' }}</dd></div><div><dt>{{ t('Last name','اسم العائلة') }}</dt><dd>{{ lname or '—' }}</dd></div><div><dt>{{ t('Email','البريد الإلكتروني') }}</dt><dd>{{ email or '—' }}</dd></div><div><dt>{{ t('Phone','الهاتف') }}</dt><dd>{{ phone or '—' }}</dd></div><div><dt>{{ t('City','المدينة') }}</dt><dd>{{ city or '—' }}</dd></div><div><dt>{{ t('Country','الدولة') }}</dt><dd>{{ country or '—' }}</dd></div><div><dt>{{ t('Address','العنوان') }}</dt><dd>{{ address or '—' }}</dd></div></dl></article></div>
+</section>
+{% endblock %}

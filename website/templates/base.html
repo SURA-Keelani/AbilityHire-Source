@@ -1,0 +1,110 @@
+{% set language = session.get('site_locale', 'en') %}
+{% set arabic = language == 'ar' %}
+{% macro t(en, ar) -%}{{ ar if arabic else en }}{%- endmacro %}
+{% macro shortcuts(role) %}<nav class="workspace-nav" aria-label="{{ t('Workspace navigation','تنقل مساحة العمل') }}"><a href="{{ url_for('views.publisher_dashboard' if role=='publisher' else 'views.seekerdashboard') }}">{{ t('Overview','نظرة عامة') }}</a><a href="{{ url_for('views.public_jobs') }}">{{ t('Find jobs','فرص العمل') }}</a>{% if role=='publisher' %}<a href="{{ url_for('views.postjobs') }}">{{ t('Manage jobs','إدارة الوظائف') }}</a><a href="{{ url_for('views.applicants') }}">{{ t('Applicants','المتقدمون') }}</a><a href="{{ url_for('views.publisher_profile') }}">{{ t('Profile','الملف الشخصي') }}</a>{% else %}<a href="{{ url_for('views.job_matching') }}">{{ t('AI Job Matching','مطابقة الوظائف الذكية') }}</a><a href="{{ url_for('views.my_applications') }}">{{ t('My applications','طلباتي') }}</a><a href="{{ url_for('views.favorites') }}">{{ t('Saved jobs','الوظائف المحفوظة') }}</a><a href="{{ url_for('views.profile') }}">{{ t('Profile','الملف الشخصي') }}</a>{% endif %}<a href="{{ url_for('views.notifications') }}">{{ t('Notifications','الإشعارات') }}{% if unread_notifications %} ({{ unread_notifications }}){% endif %}</a><a href="{{ url_for('views.setting') }}">{{ t('Settings','الإعدادات') }}</a></nav>{% endmacro %}
+{% macro accommodation_fields(selected, purpose='filter') %}
+<fieldset class="accommodation-fieldset">
+  <legend>{{ t('Workplace accommodations','تسهيلات مكان العمل') }}</legend>
+  <p class="accommodation-help">{% if purpose=='publisher' %}{{ t('Select only the features you can actually provide for this role.','حدد فقط التسهيلات التي تستطيع توفيرها فعلياً لهذه الوظيفة.') }}{% else %}{{ t('Optional. Show jobs reporting all selected features. No disability disclosure is required.','اختياري. اعرض الوظائف التي توفر جميع التسهيلات المختارة. لا يلزم الإفصاح عن الإعاقة.') }}{% endif %}</p>
+  <div class="accommodation-options">{% for code,en,ar in accommodation_options %}<label class="accommodation-option"><input type="checkbox" name="accommodations" value="{{ code }}" {% if code in selected %}checked{% endif %}><span>{{ t(en,ar) }}</span></label>{% endfor %}</div>
+</fieldset>
+{% endmacro %}
+{% macro accommodation_badges(codes, fictional=false) %}
+{% set reported = (codes or '').split(',') %}
+<div class="accommodation-display"><strong>{{ t('Sample accommodations','تسهيلات افتراضية') if fictional else t('Employer-reported accommodations','التسهيلات المعلنة من صاحب العمل') }}</strong>
+{% if codes %}<div class="skills-list">{% for code,en,ar in accommodation_options %}{% if code in reported %}<span class="skill-chip">{{ t(en,ar) }}</span>{% endif %}{% endfor %}</div>
+{% else %}<p class="match-note">{{ t('Not specified — confirm with the employer.','غير محددة — تحقق مع صاحب العمل.') }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% macro application_label(status) %}{% for code,en,ar in application_statuses %}{% if code==status %}{{ t(en,ar) }}{% endif %}{% endfor %}{% endmacro %}
+{% macro application_badge(status) %}<span class="application-badge status-{{ status }}">{{ application_label(status) }}</span>{% endmacro %}
+<!doctype html>
+<html data-account-font="{{ global_font_size|default('16px') if global_font_size|default('16px') in ('16px','18px','20px') else '16px' }}" lang="{{ language }}" dir="{{ 'rtl' if arabic else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AbilityHire connects talent with accessible employment opportunities.">
+  <title>{% block title %}AbilityHire | Careers without barriers{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/abilityhire.css') }}">
+  <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/abilityhire.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ t('Skip to content','انتقل إلى المحتوى') }}</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="wordmark" href="{{ url_for('views.home') }}" aria-label="{{ t('AbilityHire home','الصفحة الرئيسية لمنصة AbilityHire') }}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>ability<span class="brand-accent">hire.</span></span></a>
+      <nav class="main-nav" aria-label="{{ t('Main navigation','التنقل الرئيسي') }}">
+        <a {% if request.endpoint=='views.public_jobs' %}aria-current="page"{% endif %} href="{{ url_for('views.public_jobs') }}">{{ t('Find jobs','فرص العمل') }}</a>
+        <a {% if request.endpoint=='views.job_matching' %}aria-current="page"{% endif %} href="{{ url_for('views.job_matching') }}">{{ t('AI Job Matching','مطابقة الوظائف الذكية') }}</a>
+        <a {% if request.endpoint=='views.employers' %}aria-current="page"{% endif %} href="{{ url_for('views.employers') }}">{{ t('For employers','لأصحاب العمل') }}</a>
+        <a {% if request.endpoint=='views.accessibility_map' %}aria-current="page"{% endif %} href="{{ url_for('views.accessibility_map') }}">{{ t('Accessibility map','خريطة الوصول') }}</a>
+        <a href="{{ url_for('views.about') }}">{{ t('About','من نحن') }}</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="language" href="{{ request.path }}?lang={{ 'en' if arabic else 'ar' }}" lang="{{ 'en' if arabic else 'ar' }}" aria-label="{{ 'English' if arabic else 'العربية' }}">{{ 'EN' if arabic else 'العربية' }}</a>
+        {% if session.get('role') == 'admin' and session.get('admin_id') %}
+          <a class="btn btn-outline" href="{{ url_for('admin.dashboard') }}">{{ t('Admin dashboard','لوحة الإدارة') }}</a>
+          <form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}"><input type="hidden" name="admin_csrf" value="{{ session.get('admin_csrf','') }}"><button type="submit" class="btn btn-outline">{{ t('Sign out','خروج') }}</button></form>
+        {% elif session.get('user_id') %}
+          <a class="btn btn-outline" href="{{ url_for('views.publisher_dashboard' if session.get('role')=='publisher' else 'views.seekerdashboard') }}">{{ t('Dashboard','لوحة التحكم') }}</a>
+          <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}"><button type="submit" class="btn btn-outline">{{ t('Sign out','خروج') }}</button></form>
+        {% else %}
+          <a class="nav-login" href="{{ url_for('auth.login') }}">{{ t('Sign in','تسجيل الدخول') }}</a>
+          <a class="btn btn-primary" href="{{ url_for('auth.signup') }}">{{ t('Get started','ابدأ الآن') }} <span class="arrow" aria-hidden="true">↗</span></a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+  <div class="notice-wrap" aria-live="polite">{% for category, message in messages %}<div class="notice notice-{{ category }}">{{ message }}</div>{% endfor %}</div>
+  {% endif %}{% endwith %}
+  <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><a class="wordmark footer-brand" href="{{ url_for('views.home') }}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>ability<span class="brand-accent">hire.</span></span></a><p>{{ t('Making access to work more equitable.','نعمل لجعل فرص العمل أكثر عدلاً وشمولاً.') }}</p></div>
+      <nav aria-label="{{ t('Footer navigation','روابط التذييل') }}"><a href="{{ url_for('views.public_jobs') }}">{{ t('Jobs','الوظائف') }}</a><a href="{{ url_for('views.employers') }}">{{ t('Employers','أصحاب العمل') }}</a><a href="{{ url_for('views.accessibility_map') }}">{{ t('Accessibility map','خريطة الوصول') }}</a><a href="{{ url_for('views.about') }}">{{ t('About','من نحن') }}</a></nav>
+      <span class="footer-meta">{{ t('Local development prototype','نسخة تطوير محلية') }} · © AbilityHire</span>
+    </div>
+  </footer>
+  <details class="access-tools" id="accessibility-tools">
+    <summary>{{ t('Accessibility settings','إعدادات إمكانية الوصول') }}</summary>
+    <div class="tool-panel" role="region" aria-labelledby="accessibility-heading">
+      <div class="access-header">
+        <h2 id="accessibility-heading">{{ t('Make the site work for you','خصص الموقع ليناسبك') }}</h2>
+        <button type="button" id="access-close" aria-label="{{ t('Close accessibility settings','إغلاق إعدادات إمكانية الوصول') }}">{{ t('Close','إغلاق') }}</button>
+      </div>
+      <fieldset class="access-text-sizes">
+        <legend>{{ t('Text size','حجم النص') }}</legend>
+        <div class="access-sizes">
+          <label><input type="radio" name="ah-text-size" value="normal" checked><span>{{ t('Default','افتراضي') }}</span></label>
+          <label><input type="radio" name="ah-text-size" value="125"><span>125%</span></label>
+          <label><input type="radio" name="ah-text-size" value="150"><span>150%</span></label>
+          <label><input type="radio" name="ah-text-size" value="200"><span>200%</span></label>
+        </div>
+      </fieldset>
+      <label class="access-option"><input type="checkbox" id="access-contrast">{{ t('High contrast','تباين عالٍ') }}</label>
+      <label class="access-option"><input type="checkbox" id="access-spacing">{{ t('Increased text spacing','زيادة تباعد النصوص') }}</label>
+      <label class="access-option"><input type="checkbox" id="access-links">{{ t('Underline links','تسطير الروابط') }}</label>
+      <label class="access-option"><input type="checkbox" id="access-motion">{{ t('Reduce motion','تقليل الحركة') }}</label>
+      <div class="access-help">
+        <p>{{ t('Use Tab to navigate, Enter to activate links, and Escape to close these settings.','استخدم Tab للتنقل، وEnter لفتح الروابط، وEscape لإغلاق الإعدادات.') }}</p>
+        <button type="button" id="access-main">{{ t('Skip to main content','انتقل إلى المحتوى الرئيسي') }}</button>
+      </div>
+      <details class="access-voice">
+        <summary>{{ t('Voice navigation (optional)','التنقل الصوتي (اختياري)') }}</summary>
+        <p>{{ t('Your browser may process speech online. Only say navigation commands; do not include personal information. Microphone access is requested only when you start.','قد يعالج المتصفح الصوت عبر الإنترنت. انطق أوامر التنقل فقط ولا تذكر معلومات شخصية. يُطلب إذن الميكروفون عند البدء فقط.') }}</p>
+        <p>{{ t('Commands: home, jobs, matching, dashboard, sign in.','الأوامر: الرئيسية، الوظائف، المطابقة، لوحة التحكم، تسجيل الدخول.') }}</p>
+        <button type="button" id="voice-nav" hidden
+          data-home="{{ url_for('views.home') }}" data-jobs="{{ url_for('views.public_jobs') }}" data-matching="{{ url_for('views.job_matching') }}"
+          {% if session.get('role') == 'admin' and session.get('admin_id') %}data-dashboard="{{ url_for('admin.dashboard') }}"{% elif session.get('user_id') %}data-dashboard="{{ url_for('views.publisher_dashboard' if session.get('role')=='publisher' else 'views.seekerdashboard') }}"{% else %}data-signin="{{ url_for('auth.login') }}"{% endif %}>{{ t('Start voice navigation','ابدأ التنقل الصوتي') }}</button>
+        <p id="voice-unsupported" hidden>{{ t('Voice navigation is not supported in this browser. Use the navigation links instead.','التنقل الصوتي غير مدعوم في هذا المتصفح. استخدم روابط التنقل بدلاً منه.') }}</p>
+        <div id="voice-status" role="status" class="voice-status"></div>
+      </details>
+      <button type="button" id="access-reset">{{ t('Reset display settings','إعادة ضبط إعدادات العرض') }}</button>
+      <p class="access-privacy">{{ t('Display preferences stay in this browser, not in your job profile.','تُحفظ تفضيلات العرض في هذا المتصفح فقط، وليس في ملفك الوظيفي.') }}</p>
+      <div id="access-status" role="status" aria-live="polite" class="access-status"></div>
+      <noscript><p>{{ t('Enable JavaScript to change display preferences. Keyboard navigation is still available.','فعّل JavaScript لتغيير تفضيلات العرض. التنقل بلوحة المفاتيح متاح.') }}</p></noscript>
+    </div>
+  </details>
+</body>
+</html>

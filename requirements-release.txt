@@ -1,0 +1,4 @@
+# Private release rehearsal, excluding the blocked ChromaDB/orjson dependency tree.
+-r requirements-deploy.txt
+-r requirements-semantic.txt
+-r requirements-cv.txt

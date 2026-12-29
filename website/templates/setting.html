@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Settings','الإعدادات') }} | AbilityHire{% endblock %}
+{% block content %}
+<section class="shell workspace section-space">
+{{ shortcuts(session.get('role')) }}
+<div class="workspace-heading"><div><h1>{{ t('Settings','الإعدادات') }}</h1><p>{{ t('Personalize your workspace.','خصص مساحة العمل الخاصة بك.') }}</p></div></div>
+<form method="post" class="path-card edit-form fields"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}"><h2>{{ t('Display preferences','تفضيلات العرض') }}</h2><label class="field">{{ t('Account text size','حجم نص الحساب') }}<select name="fontSize">{% for val,label,ar in [('16px','Default','افتراضي'),('18px','Medium','متوسط'),('20px','Large','كبير')] %}<option value="{{ val }}" {% if font_size==val %}selected{% endif %}>{{ t(label,ar) }}</option>{% endfor %}</select></label><p>{{ t('The display menu can enlarge text further and enable high contrast on this browser.','يمكن لقائمة العرض تكبير النص وتفعيل التباين العالي في هذا المتصفح.') }}</p>{% if role=='publisher' %}<h2>{{ t('Application alerts','إشعارات الطلبات') }}</h2><label class="field">{{ t('New application notifications','إشعارات الطلبات الجديدة') }}<select name="notifications"><option value="on" {% if notifications=='on' %}selected{% endif %}>{{ t('On','مفعلة') }}</option><option value="off" {% if notifications=='off' %}selected{% endif %}>{{ t('Off','متوقفة') }}</option></select></label>{% else %}<input type="hidden" name="notifications" value="{{ notifications }}">{% endif %}<div><button class="btn btn-primary">{{ t('Save preferences','حفظ التفضيلات') }}</button></div></form>
+</section>
+{% endblock %}

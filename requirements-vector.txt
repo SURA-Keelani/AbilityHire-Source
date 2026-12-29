@@ -1,0 +1,2 @@
+# Optional: install after requirements.txt and requirements-semantic.txt.
+chromadb>=1.0,<2

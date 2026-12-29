@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}AI Job Matching | AbilityHire{% endblock %}
+{% block content %}
+<section class="match-hero"><div class="shell"><div class="eyebrow">{{ t('AI Job Matching','مطابقة الوظائف الذكية') }}</div><h1>{{ t('Find roles that fit','اعثر على وظائف تناسب') }} <em>{{ t('your skills.','مهاراتك.') }}</em></h1><p>{{ t('Compare your skills with job descriptions and explore relevant opportunities. You decide which roles to pursue.','قارن مهاراتك بأوصاف الوظائف واستكشف الفرص الأقرب إليك. أنت من يختار الوظائف التي ترغب بالتقديم لها.') }}</p></div></section>
+<section class="shell matching-workspace">
+<div class="matching-form-panel">
+  {% if config.ABILITYHIRE_ENV != "production" %}
+  <details class="path-card cv-upload" {% if cv_status|default(none) %}open{% endif %}>
+    <summary>{{ t('Import skills from a CV (PDF)','استخراج المهارات من السيرة الذاتية (PDF)') }}</summary>
+    <p>{{ t('Optional. Use a fictional or redacted PDF in this local prototype. Only recognized skills are suggested, and you can edit them before searching.','اختياري. استخدم ملف PDF افتراضياً أو منقحاً في النسخة المحلية. تُقترح المهارات المعروفة فقط ويمكنك تعديلها قبل البحث.') }}</p>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('views.cv_skill_suggestions') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}">
+      <label class="field">{{ t('Choose PDF','اختيار ملف PDF') }}<input type="file" name="cv" accept=".pdf,application/pdf" required aria-describedby="cv-limits"><small id="cv-limits">{{ t('Up to 2 MB and 5 pages. Text-based, unencrypted PDFs only. No OCR.','حتى 2 ميغابايت و5 صفحات. ملفات نصية وغير مشفرة فقط، دون تعرف ضوئي.') }}</small></label>
+      <button class="btn btn-outline btn-wide" type="submit">{{ t('Extract skills','استخراج المهارات') }}</button>
+    </form>
+    {% if cv_status|default(none) %}<div role="status" class="notice {% if cv_status!='success' %}notice-warning{% endif %} cv-status" aria-live="polite">
+      {% if cv_status=='success' %}{{ cv_count }} {{ t('skill suggestions found. Review the list below before searching.','مهارة مقترحة. راجع القائمة أدناه قبل البحث.') }}{% if cv_truncated %} {{ t('First 24 suggestions shown.','تم عرض أول 24 اقتراحاً.') }}{% endif %}
+      {% elif cv_status=='no_skills' %}{{ t('No skills from the current catalog were found. Enter your skills manually below.','لم تُعثر على مهارات من القائمة الحالية. أدخل مهاراتك يدوياً أدناه.') }}
+      {% elif cv_status=='no_text' %}{{ t('No readable text found. Scanned PDFs are not supported; enter your skills manually.','لم يُعثر على نص قابل للقراءة. الملفات الممسوحة ضوئياً غير مدعومة؛ أدخل المهارات يدوياً.') }}
+      {% elif cv_status=='multiple' %}{{ t('Choose only one PDF per request.','اختر ملف PDF واحداً فقط لكل طلب.') }}
+      {% elif cv_status=='size' %}{{ t('Select a PDF smaller than 2 MB.','اختر ملف PDF أصغر من 2 ميغابايت.') }}
+      {% elif cv_status=='pages' %}{{ t('The PDF must contain between 1 and 5 pages.','يجب أن يحتوي PDF على صفحة واحدة إلى 5 صفحات.') }}
+      {% elif cv_status=='encrypted' %}{{ t('Password-protected PDFs are not supported. Use a redacted, unencrypted copy.','الملفات المحمية بكلمة مرور غير مدعومة. استخدم نسخة منقحة وغير مشفرة.') }}
+      {% elif cv_status=='busy' %}{{ t('PDF extraction is busy. Try again shortly or enter your skills manually.','معالجة ملفات PDF مشغولة الآن. أعد المحاولة بعد قليل أو أدخل مهاراتك يدوياً.') }}
+      {% elif cv_status=='timeout' %}{{ t('PDF extraction exceeded the time limit. Try a simpler PDF or enter your skills manually.','تجاوز استخراج PDF المهلة المحددة. جرّب ملفاً أبسط أو أدخل مهاراتك يدوياً.') }}
+      {% elif cv_status in ('worker_unavailable','worker_failed') %}{{ t('Safe PDF processing is currently unavailable. Enter your skills manually or try again later.','معالجة PDF الآمنة غير متاحة حالياً. أدخل مهاراتك يدوياً أو أعد المحاولة لاحقاً.') }}
+      {% elif cv_status=='dependency' %}{{ t('PDF extraction is not installed. You can still enter skills manually.','استخراج PDF غير مثبت. يمكنك إدخال المهارات يدوياً.') }}
+      {% else %}{{ t('Unable to read this PDF. Try a smaller, text-based PDF or enter your skills manually.','تعذرت قراءة هذا الملف. جرّب ملفاً نصياً أصغر أو أدخل المهارات يدوياً.') }}{% endif %}
+    </div>{% endif %}
+    <small>{{ t('PDF extraction runs in a separate, resource-limited process. Only recognized skill labels are returned; the application does not save the document or send it to a model.','يعمل استخراج PDF في عملية منفصلة محدودة الموارد. تُعاد أسماء المهارات المعروفة فقط؛ لا يحفظ التطبيق المستند ولا يرسله إلى نموذج.') }}</small>
+  </details>
+  {% endif %}
+  <form class="path-card matching-form" method="post" action="{{ url_for('views.job_matching') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}">
+    <h2>{{ t('Your skills','مهاراتك') }}</h2>
+    <label class="field" for="skills">{{ t('Enter skills separated by commas','أدخل المهارات مفصولة بفواصل') }}<textarea id="skills" name="skills" rows="5" maxlength="1500" required placeholder="{{ t('Python, SQL, TensorFlow, Git','Python، SQL، TensorFlow، Git') }}" aria-describedby="skill-help">{{ entered }}</textarea><small id="skill-help">{{ t('Up to 24 skills. Include only skills, not personal information.','حتى 24 مهارة. أدخل المهارات فقط، دون معلومات شخصية.') }}</small></label>
+    <label class="field" for="match-location">{{ t('Location (optional)','الموقع (اختياري)') }}<input id="match-location" name="location" maxlength="120" value="{{ location }}" placeholder="{{ t('Any city','أي مدينة') }}"></label>
+    <fieldset class="field-group"><legend>{{ t('Job source','مصدر الوظائف') }}</legend><div class="matching-sources">
+      <label class="role-card"><input type="radio" name="mode" value="live" {% if mode=='live' %}checked{% endif %}><span><strong>{{ t('Open jobs','الوظائف المفتوحة') }}</strong><small>{{ t('Listings in the AbilityHire database','الوظائف المخزنة في قاعدة بيانات AbilityHire') }}</small></span></label>
+      <label class="role-card"><input type="radio" name="mode" value="demo" {% if mode=='demo' %}checked{% endif %}><span><strong>{{ t('Try sample jobs','جرّب أمثلة') }}</strong><small>{{ t('Fictional examples — not real vacancies','أمثلة افتراضية وليست فرصاً حقيقية') }}</small></span></label>
+    </div></fieldset>
+    {{ accommodation_fields(selected_features) }}
+    <label class="field">{{ t('Matching method','طريقة المطابقة') }}
+      <select name="method">
+        <option value="lexical" {% if method=='lexical' %}selected{% endif %}>{{ t('Keyword & skill matching','مطابقة الكلمات والمهارات') }}</option>
+        <option value="semantic" {% if method=='semantic' %}selected{% endif %}>{{ t('Semantic AI (local model)','مطابقة المعنى بالذكاء الاصطناعي (نموذج محلي)') }}</option>
+        {% if config.VECTOR_MATCHING_ENABLED %}<option value="vector" {% if method=='vector' %}selected{% endif %}>{{ t('Semantic AI + ChromaDB','مطابقة دلالية + ChromaDB') }}</option>{% endif %}
+      </select><small>{{ t('Semantic AI compares meanings in English and Arabic. First use may take longer.','تقارن المطابقة الدلالية المعاني بالإنجليزية والعربية. قد تستغرق المحاولة الأولى وقتاً أطول.') }}</small>
+    </label>
+    <button type="submit" class="btn btn-primary btn-wide">{{ t('Find my matches','اعثر على فرص تناسبني') }} <span class="arrow" aria-hidden="true">→</span></button>
+    <p class="match-privacy">{{ t('Skills are processed for this request, not saved to your account.','تُعالج المهارات لهذا الطلب دون حفظها في حسابك.') }}</p>
+  </form>
+  <details class="path-card match-explainer"><summary>{{ t('How does matching work?','كيف تعمل المطابقة؟') }}</summary><p>{{ t('The system uses TF-IDF vectors and cosine similarity to compare your skills with each job’s title and description. A portion of the score comes from the fraction of your entered skills explicitly mentioned.','يستخدم النظام متجهات TF-IDF وتشابه جيب التمام لمقارنة مهاراتك بالمسمى والوصف الوظيفي. ويعتمد جزء من النتيجة على نسبة مهاراتك المدخلة المذكورة صراحة في الإعلان.') }}</p><p>{{ t('Optional semantic mode uses multilingual Sentence Transformer embeddings and cosine similarity. It combines meaning-based similarity with explicitly mentioned skills. If the local model cannot run, keyword matching is used and labeled. Scores from different methods are not directly comparable.','يستخدم الخيار الدلالي تمثيلات متعددة اللغات وتشابه جيب التمام، ويجمع تشابه المعنى مع المهارات المذكورة صراحة. إذا تعذر تشغيل النموذج المحلي، تُستخدم مطابقة الكلمات مع توضيح ذلك. لا تقارن الدرجات بين الطريقتين مباشرة.') }}</p><p>{{ t('The relevance index is not your chance of being hired or proof that you meet every requirement. The system does not use disability status or rank applicants for employers.','مؤشر الصلة ليس احتمال توظيفك ولا إثباتاً بأنك تستوفي جميع المتطلبات. لا يستخدم النظام حالة الإعاقة ولا يرتب المتقدمين لأصحاب العمل.') }}</p></details>
+</div>
+<div class="matching-results" id="matching-results">
+  {% if not submitted %}
+  <div class="empty-state match-welcome"><span class="match-symbol" aria-hidden="true">↗</span><h2>{{ t('Review your suggested skills','راجع المهارات المقترحة') if cv_status|default(none)=='success' else t('Discover your matches','اكتشف فرصك المناسبة') }}</h2><p>{{ t('Enter the skills you want to use at work, then select open jobs or try the fictional examples.','أدخل المهارات التي تريد استخدامها في العمل، ثم اختر الوظائف المفتوحة أو جرّب الأمثلة الافتراضية.') }}</p></div>
+  {% elif error %}
+  <div class="notice notice-danger" role="alert">{% if error=='database' %}{{ t('The job database is temporarily unavailable. Try sample jobs or try again later.','قاعدة بيانات الوظائف غير متاحة مؤقتاً. جرّب الأمثلة أو أعد المحاولة.') }}{% elif error=='empty' %}{{ t('Enter at least one recognizable skill.','أدخل مهارة واحدة معروفة على الأقل.') }}{% else %}{{ t('Enter up to 24 skills, each no longer than 80 characters.','أدخل حتى 24 مهارة، بما لا يزيد عن 80 حرفاً لكل مهارة.') }}{% endif %}</div>
+  {% else %}
+  {% if vector_disabled|default(false) %}<div class="notice notice-warning" role="status">{{ t('ChromaDB is disabled in this environment. Using semantic matching if available, otherwise keyword matching.','بحث ChromaDB معطل في هذه البيئة. تُستخدم المطابقة الدلالية إن أمكن، أو مطابقة الكلمات.') }}</div>{% endif %}
+  {% if vector_fallback %}<div class="notice notice-warning" role="status">{{ t('ChromaDB unavailable. Showing local semantic matching if available, otherwise keyword matching.','قاعدة ChromaDB غير متاحة. تُعرض المطابقة الدلالية المحلية إن أمكن، أو مطابقة الكلمات.') }}</div>{% endif %}
+  {% if fallback %}<div class="notice notice-warning" role="status">{{ t('Semantic model unavailable. Showing keyword matching instead. Set up the local model to enable semantic search.','النموذج الدلالي غير متاح. تُعرض نتائج مطابقة الكلمات بدلاً منه. جهّز النموذج المحلي لتفعيل البحث الدلالي.') }}</div>{% endif %}
+  <div class="results-header"><div><h2>{{ t('Your job matches','الوظائف المطابقة لمهاراتك') }}</h2><p>{{ results|length }} {{ t('results from','نتيجة من') }} {{ eligible }} {{ t('eligible jobs','وظيفة مؤهلة للبحث') if engine=='vector' else t('jobs compared','وظيفة تمت مقارنتها') }} · {{ t('ChromaDB vector search','بحث متجهي ChromaDB') if engine=='vector' else (t('Semantic AI','مطابقة دلالية') if engine=='semantic' else t('Keyword matching','مطابقة الكلمات')) }}{% if limited %} · {{ t('Latest 250 jobs','أحدث 250 وظيفة') }}{% endif %}</p></div>{% if mode=='demo' %}<span class="tag">{{ t('Fictional examples','أمثلة افتراضية') }}</span>{% endif %}</div>
+  {% if engine=='vector' and vector_stats %}<div class="path-card vector-index-summary"><strong>{{ t('Local vector index','الفهرس المتجهي المحلي') }}</strong><p class="match-note">{{ vector_stats.indexed_chunks }} {{ t('indexed chunks','مقطع مفهرس') }} · {{ vector_stats.new_chunks }} {{ t('new embeddings','متجه جديد') }} · {{ vector_stats.candidate_jobs }} {{ t('retrieved jobs reranked','وظيفة مسترجعة أعيد ترتيبها') }}</p></div>{% endif %}
+  {% if results %}<div class="match-results-list">{% for result in results %}
+  <article class="job-card match-card"><div class="match-card-top"><div><h3>{{ result.job.jobtitle }}</h3><p class="job-meta">{{ result.job.city }}{% if mode=='demo' %} · {{ t('Sample only','مثال فقط') }}{% endif %}</p></div><div class="relevance"><strong>{{ result.score }}<small>/100</small></strong><span>{{ t('Semantic relevance','الصلة الدلالية') if engine in ('semantic','vector') else t('Text relevance','الصلة النصية') }}</span></div></div>
+  <progress class="match-progress" value="{{ result.score }}" max="100" aria-label="{{ t('Semantic relevance','الصلة الدلالية') if engine in ('semantic','vector') else t('Text relevance','الصلة النصية') }}"></progress>
+  <p class="match-description">{{ result.job.jobdescription }}</p>
+  {{ accommodation_badges(result.job.get('accommodation_codes'), mode=='demo') }}
+  <h4>{{ t('Your skills mentioned','مهاراتك المذكورة في الوصف') }}</h4>{% if result.matched_skills %}<div class="skills-list">{% for skill in result.matched_skills %}<span class="skill-chip"><span aria-hidden="true">✓</span> {{ skill }}</span>{% endfor %}</div>{% else %}<p class="match-note">{{ t('Related text, but no exact entered skill phrase was identified.','يوجد نص ذو صلة، ولكن لم يتم تحديد عبارة مهارة مطابقة تماماً.') }}</p>{% endif %}
+  {% if result.not_mentioned %}<details class="not-mentioned"><summary>{{ t('Your skills not explicitly mentioned','مهاراتك غير المذكورة صراحة') }} ({{ result.not_mentioned|length }})</summary><p>{{ result.not_mentioned|join(', ') }}</p></details>{% endif %}
+  {% if mode=='live' %}<a class="btn btn-outline" href="{{ url_for('views.public_jobs', q=result.job.jobtitle, location=result.job.city) }}">{{ t('View listing','عرض إعلان الوظيفة') }} <span class="arrow">→</span></a>{% endif %}</article>{% endfor %}</div>
+  {% else %}<div class="empty-state"><h3>{{ t('No matches found.','لم يتم العثور على مطابقات.') }}</h3><p>{% if eligible==0 %}{{ t('There are no open jobs in this location/source yet. Try sample jobs or check back later.','لا توجد وظائف مفتوحة في هذا الموقع أو المصدر حالياً. جرّب الأمثلة أو تحقق لاحقاً.') }}{% else %}{{ t('Try different skills or a broader location.','جرّب مهارات أخرى أو موقعاً أوسع.') }}{% endif %}</p></div>{% endif %}
+  {% endif %}
+  <p class="match-note">{{ t('A relevance score is informational only. Review each listing yourself before applying.','مؤشر الصلة إرشادي فقط. راجع كل إعلان بنفسك قبل التقديم.') }}</p>
+</div></section>
+{% endblock %}

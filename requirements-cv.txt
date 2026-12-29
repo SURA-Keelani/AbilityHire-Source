@@ -1,0 +1,2 @@
+# Optional local PDF text extraction for the CV skill suggestion feature.
+pypdf>=6.21,<8

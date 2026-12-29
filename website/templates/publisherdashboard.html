@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Employer workspace | AbilityHire{% endblock %}
+{% block content %}
+<section class="workspace shell section-space">
+{{ shortcuts('publisher') }}
+{% if load_error|default(false) %}
+<div class="workspace-heading"><div><h1>{{ t('Employer workspace','مساحة صاحب العمل') }}</h1></div></div>
+<div class="notice notice-danger" role="alert">{{ t('Unable to load the dashboard. Please check the database and try again.','تعذر تحميل لوحة التحكم. تحقق من قاعدة البيانات وحاول مجدداً.') }}</div>
+{% else %}
+<div class="workspace-heading employer-heading"><div><h1>{{ t('Welcome,','مرحباً،') }} {{ publisher.fname }}.</h1><p>{{ t('Manage your hiring activity and inclusive job listings.','أدر نشاط التوظيف والإعلانات الوظيفية الشاملة.') }}</p></div><div class="dashboard-actions"><a class="btn btn-outline" href="{{ url_for('views.applicants') }}">{{ t('Review applicants','مراجعة المتقدمين') }}</a><a class="btn btn-primary" href="{{ url_for('views.postjobs') }}">{{ t('Post a job','انشر وظيفة') }} +</a></div></div>
+
+<div class="metrics employer-metrics">
+<a class="metric metric-link" href="{{ url_for('views.postjobs') }}"><span>{{ t('Posted jobs','الوظائف المنشورة') }}</span><strong>{{ publisher.job_count }}</strong><small>{{ t('All your listings','جميع إعلاناتك') }}</small></a>
+<a class="metric metric-link" href="{{ url_for('views.postjobs') }}"><span>{{ t('Open positions','الوظائف المفتوحة') }}</span><strong>{{ publisher.open_jobs_count }}</strong><small>{{ t('Accepting applications','تستقبل الطلبات') }}</small></a>
+<a class="metric metric-link" href="{{ url_for('views.applicants') }}"><span>{{ t('Applications received','الطلبات المستلمة') }}</span><strong>{{ publisher.application_count }}</strong><small>{{ t('Unique applications','الطلبات الفريدة') }}</small></a>
+<a class="metric metric-link metric-emphasis" href="{{ url_for('views.applicants',status='applied') }}"><span>{{ t('New applications','الطلبات الجديدة') }}</span><strong>{{ publisher.new_count }}</strong><small>{{ t('Not yet reviewed','لم تُراجع بعد') }}</small></a>
+</div>
+
+<div class="employer-insights">
+  <article class="path-card pipeline-panel">
+    <div class="panel-heading"><h2>{{ t('Hiring pipeline','مراحل التوظيف') }}</h2><span class="tag">{{ publisher.application_count }} {{ t('total','إجمالي') }}</span></div>
+    <p class="match-note">{{ t('Current status of each application. Select a stage to view its applicants.','الحالة الحالية لكل طلب. اختر مرحلة لعرض المتقدمين فيها.') }}</p>
+    <div class="pipeline-list">{% for stage in publisher.pipeline %}
+      <a class="pipeline-row" href="{{ url_for('views.applicants',status=stage.status) }}"><span>{{ application_label(stage.status) }}</span><progress class="match-progress" value="{{ stage.count }}" max="{{ publisher.application_count or 1 }}" aria-label="{{ application_label(stage.status) }}: {{ stage.count }} {{ t('of','من') }} {{ publisher.application_count }}"></progress><strong>{{ stage.count }}</strong></a>
+    {% endfor %}</div>
+  </article>
+  <article class="path-card activity-panel">
+    <div class="panel-heading"><h2>{{ t('Recent activity','النشاط الأخير') }}</h2><a class="text-link" href="{{ url_for('views.applicants') }}">{{ t('View all','عرض الكل') }} →</a></div>
+    {% if publisher.applications %}<div class="activity-list">{% for applicant in publisher.applications %}
+      <div class="activity-row"><div><strong>{{ applicant.fname }} {{ applicant.lname }}</strong><p>{{ applicant.jobtitle }}</p><small>{{ applicant.updated_at or applicant.applied_date }}</small></div>{{ application_badge(applicant.application_status) }}</div>
+    {% endfor %}</div>{% else %}<div class="empty-state activity-empty"><h3>{{ t('No applications yet.','لا توجد طلبات بعد.') }}</h3><p>{{ t('Updates to your applications appear here.','ستظهر تحديثات طلبات وظائفك هنا.') }}</p></div>{% endif %}
+  </article>
+</div>
+
+<div class="workspace-section employer-jobs">
+  <div class="results-header"><h2>{{ t('Your opportunities','فرصك المنشورة') }}</h2><a class="text-link" href="{{ url_for('views.postjobs') }}">{{ t('Manage jobs','إدارة الوظائف') }} →</a></div>
+  {% if publisher.jobs_posted %}
+  <div class="table-wrap"><table><thead><tr><th scope="col">{{ t('Role','الوظيفة') }}</th><th scope="col">{{ t('Location','الموقع') }}</th><th scope="col">{{ t('Listing status','حالة الإعلان') }}</th><th scope="col">{{ t('Applicants','المتقدمون') }}</th><th scope="col">{{ t('Action','الإجراء') }}</th></tr></thead>
+  <tbody>{% for job in publisher.jobs_posted %}<tr><th scope="row">{{ job.jobtitle or t('Untitled role','وظيفة بلا مسمى') }}</th><td>{{ job.city }}</td><td><span class="tag">{{ t('Open','مفتوحة') if job.status=='Open' else (t('Closed','مغلقة') if job.status=='Closed' else t('In progress','قيد الإجراء')) }}</span>{% if job.get('is_hidden') %} <span class="application-badge status-rejected">{{ t('Hidden by administrator','مخفي بواسطة الإدارة') }}</span>{% endif %}</td><td><a class="text-link" href="{{ url_for('views.applicants',job=job.jobID) }}" aria-label="{{ t('View applicants for','عرض متقدمي') }} {{ job.jobtitle }}">{{ job.applicant_count }} →</a></td><td><a class="text-link" href="{{ url_for('views.edit_job',job_id=job.jobID) }}">{{ t('Edit','تعديل') }}</a></td></tr>{% endfor %}</tbody></table></div>
+  {% if publisher.job_count>8 %}<p class="match-note">{{ t('Showing the latest 8 listings.','عرض أحدث 8 إعلانات.') }}</p>{% endif %}
+  {% else %}<div class="empty-state"><h3>{{ t('No published jobs yet.','لا توجد وظائف منشورة بعد.') }}</h3><a class="btn btn-primary" href="{{ url_for('views.postjobs') }}">{{ t('Create your first job','أنشئ أول وظيفة') }}</a></div>{% endif %}
+</div>
+{% endif %}
+</section>
+{% endblock %}

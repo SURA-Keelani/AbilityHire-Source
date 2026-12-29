@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Applicants','المتقدمون') }} | AbilityHire{% endblock %}
+{% block content %}
+<section class="shell workspace section-space">
+{{ shortcuts('publisher') }}
+<div class="workspace-heading"><div><h1>{{ t('Applicants','المتقدمون') }}</h1><p>{{ t('Review applications to your listings and update their status manually.','راجع الطلبات المقدمة إلى وظائفك وحدّث حالتها يدوياً.') }}</p></div><a class="btn btn-outline" href="{{ url_for('views.postjobs') }}">{{ t('Manage jobs','إدارة الوظائف') }} →</a></div>
+{% if not load_error %}
+<form class="path-card applicant-filters" action="{{ url_for('views.applicants') }}" method="get">
+  <label class="field">{{ t('Job','الوظيفة') }}<select name="job"><option value="">{{ t('All jobs','كل الوظائف') }}</option>{% for job in job_choices %}<option value="{{ job.jobID }}" {% if selected_job==job.jobID %}selected{% endif %}>{{ job.jobtitle }}</option>{% endfor %}</select></label>
+  <label class="field">{{ t('Application status','حالة الطلب') }}<select name="status"><option value="">{{ t('All statuses','كل الحالات') }}</option>{% for code,en,ar in application_statuses %}<option value="{{ code }}" {% if selected_status==code %}selected{% endif %}>{{ t(en,ar) }}</option>{% endfor %}</select></label>
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">{{ t('Filter applicants','تصفية المتقدمين') }}</button>{% if selected_job or selected_status %}<a class="btn btn-outline" href="{{ url_for('views.applicants') }}">{{ t('Clear','مسح') }}</a>{% endif %}</div>
+</form>
+<p class="match-note">{{ applications|length }} {{ t('applications shown','طلب معروض') }}{% if limited %} · {{ t('First 100 results','أول 100 نتيجة') }}{% endif %}</p>
+{% endif %}
+{% if load_error %}<div class="notice notice-danger" role="alert">{{ t('Unable to load applications. Check the database migration and try again.','تعذر تحميل الطلبات. تحقق من ترحيل قاعدة البيانات وحاول مجدداً.') }}</div>
+{% elif applications %}
+{% if limited %}<p>{{ t('Showing the latest 100 applications.','عرض أحدث 100 طلب.') }}</p>{% endif %}
+<div class="application-list">{% for application in applications %}
+<article class="path-card application-card">
+<div class="application-heading"><div><h2>{{ application.fname }} {{ application.lname }}</h2><p>{{ application.jobtitle }} · {{ application.city }}</p><p class="match-note">{{ t('Applied','تم التقديم') }} {{ application.applied_date }}{% if application.updated_at %} · {{ t('Last updated','آخر تحديث') }} {{ application.updated_at }}{% endif %}</p></div>{{ application_badge(application.application_status) }}</div>
+{% set options=transitions.get(application.application_status,[]) %}
+{% if options %}<form class="application-change" method="post" action="{{ url_for('views.update_application_status') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}">
+<input type="hidden" name="tracking_token" value="{{ tracking_token }}"><input type="hidden" name="return_job" value="{{ selected_job or '' }}"><input type="hidden" name="return_status" value="{{ selected_status }}"><input type="hidden" name="job_id" value="{{ application.jobID }}"><input type="hidden" name="seeker_id" value="{{ application.seekerID }}">
+<label class="field">{{ t('Update application status','تحديث حالة الطلب') }}<select name="status" required><option value="" selected disabled>{{ t('Select a status','اختر الحالة') }}</option>{% for status in options %}<option value="{{ status }}">{{ application_label(status) }}</option>{% endfor %}</select></label><button class="btn btn-primary" type="submit">{{ t('Save update','حفظ التحديث') }}</button>
+</form><p class="match-note">{{ t('The applicant receives a notification. Accepted and rejected are final in this prototype.','يتلقى المتقدم إشعاراً. القبول والرفض حالتان نهائيتان في النسخة التجريبية.') }}</p>{% else %}<p class="match-note">{{ t('Final decision recorded.','تم تسجيل القرار النهائي.') }}</p>{% endif %}
+</article>{% endfor %}</div>
+{% else %}<div class="empty-state"><h3>{{ t('No applications match these filters.','لا توجد طلبات تطابق هذه التصفية.') if selected_job or selected_status else t('No applications yet.','لا توجد طلبات بعد.') }}</h3><p>{{ t('Try a different job or status.','جرّب وظيفة أو حالة مختلفة.') if selected_job or selected_status else t('Applications to your own listings will appear here.','ستظهر طلبات وظائفك المنشورة هنا.') }}</p></div>{% endif %}
+</section>
+{% endblock %}

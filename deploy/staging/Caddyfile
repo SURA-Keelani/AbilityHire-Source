@@ -1,0 +1,26 @@
+{
+    admin off
+    auto_https disable_redirects
+    skip_install_trust
+    default_bind 127.0.0.1
+    storage file_system "{$ABILITYHIRE_STAGING_STATE}"
+    servers {
+        protocols h1 h2
+        strict_sni_host on
+    }
+}
+
+http://abilityhire.test {
+    bind 127.0.0.1
+    redir https://abilityhire.test{uri} 308
+}
+
+https://abilityhire.test {
+    bind 127.0.0.1
+    tls internal
+    reverse_proxy 127.0.0.1:5009 {
+        header_up X-Forwarded-Proto https
+        header_up X-Forwarded-For {http.request.remote.host}
+        header_up -Forwarded
+    }
+}

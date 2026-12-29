@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}AbilityHire — Talent without barriers{% endblock %}
+{% block content %}
+<section class="hero shell">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="status-dot"></span>{{ t('Inclusive careers. Real opportunities.','مسارات مهنية شاملة. فرص حقيقية.') }}</div>
+    <h1>{{ t('Talent without','الموهبة بلا') }}<br><em>{{ t('barriers.','حواجز.') }}</em></h1>
+    <p class="hero-lead">{{ t('Find meaningful work. Build inclusive teams. AbilityHire brings people and opportunity together, with accessibility at the heart of the experience.','اعثر على عمل هادف، وابنِ فرقاً شاملة. تجمع AbilityHire بين المواهب والفرص، وتضع إمكانية الوصول في صميم التجربة.') }}</p>
+    <form class="hero-search" action="{{ url_for('views.public_jobs') }}" method="get">
+      <label class="search-field"><span>{{ t('What are you looking for?','ما الوظيفة التي تبحث عنها؟') }}</span><input name="q" type="search" placeholder="{{ t('Job title or skill','المسمى الوظيفي أو المهارة') }}"></label>
+      <button class="btn btn-primary" type="submit">{{ t('Search jobs','ابحث عن وظائف') }} <span class="arrow" aria-hidden="true">→</span></button>
+    </form>
+    <a class="text-link employer-link" href="{{ url_for('views.employers') }}">{{ t('Hiring? Find your next team member','هل تبحث عن موظفين؟ اعثر على عضو فريقك القادم') }} <span class="arrow" aria-hidden="true">→</span></a>
+  </div>
+  <div class="hero-visual">
+    <img src="{{ url_for('static', filename='images/inclusive-workplace.webp') }}" alt="{{ t('Colleagues collaborating in an accessible modern workplace','زملاء يتعاونون في مكان عمل عصري يمكن الوصول إليه') }}" width="1440" height="960" fetchpriority="high">
+    <div class="photo-card"><span class="photo-icon" aria-hidden="true">✓</span><div><strong>{{ t('Built for everyone.','مصمم للجميع.') }}</strong><span>{{ t('Skills first. Access by design.','المهارات أولاً. الوصول جزء من التصميم.') }}</span></div></div>
+  </div>
+</section>
+<section class="principles">
+  <div class="shell principles-inner"><span>{{ t('Our approach','نهجنا') }}</span><p><i></i>{{ t('Skills-first discovery','البحث بناءً على المهارات') }}</p><p><i></i>{{ t('Accessible by intent','إمكانية الوصول أساس التصميم') }}</p><p><i></i>{{ t('Inclusive hiring','التوظيف الشامل') }}</p></div>
+</section>
+<section class="shell audience section-space">
+  <div class="section-intro"><h2>{{ t('A better way to work.','طريقة أفضل للعمل.') }}</h2><p>{{ t('Your next step starts here, whether you are looking for your next opportunity or building a more inclusive workplace.','خطوتك القادمة تبدأ هنا، سواء كنت تبحث عن فرصة جديدة أو تسعى لبناء مكان عمل أكثر شمولاً.') }}</p></div>
+  <div class="audience-grid">
+    <article class="path-card"><div class="path-top"><span class="path-icon" aria-hidden="true">↗</span><span class="tag">{{ t('For job seekers','للباحثين عن عمل') }}</span></div><h3>{{ t('Find a role that fits you.','اعثر على وظيفة تناسبك.') }}</h3><p>{{ t('Explore open positions by title, skill or location. Create your account when you are ready to apply.','استكشف الوظائف حسب المسمى أو المهارة أو الموقع، وأنشئ حسابك عندما تكون جاهزاً للتقديم.') }}</p><a class="text-link" href="{{ url_for('views.public_jobs') }}">{{ t('Explore opportunities','استكشف الفرص') }} <span class="arrow" aria-hidden="true">→</span></a></article>
+    <article class="path-card path-employer"><div class="path-top"><span class="path-icon" aria-hidden="true">＋</span><span class="tag">{{ t('For employers','لأصحاب العمل') }}</span></div><h3>{{ t('Build a stronger team.','ابنِ فريقاً أقوى.') }}</h3><p>{{ t('Share open roles and manage applications through your employer workspace. Welcome talent with different experiences and abilities.','انشر فرص العمل وأدر الطلبات من مساحة عملك. استقطب المواهب بمختلف خبراتها وقدراتها.') }}</p><a class="text-link" href="{{ url_for('views.employers') }}">{{ t('Explore employer tools','استكشف أدوات أصحاب العمل') }} <span class="arrow" aria-hidden="true">→</span></a></article>
+  </div>
+</section>
+<section class="shell matching-callout"><div><div class="eyebrow">{{ t('AI-powered discovery','اكتشاف الفرص بالذكاء الاصطناعي') }}</div><h2>{{ t('Your skills. Your next move.','مهاراتك. خطوتك القادمة.') }}</h2><p>{{ t('Compare your skills with available job descriptions and see which opportunities have the most relevant text. No CV upload or account required.','قارن مهاراتك بأوصاف الوظائف المتاحة لاستكشاف الفرص الأقرب، دون رفع السيرة الذاتية أو إنشاء حساب.') }}</p><a class="btn btn-primary" href="{{ url_for('views.job_matching') }}">{{ t('Find my matches','اعثر على فرص تناسبني') }} <span aria-hidden="true">→</span></a></div><div class="match-visual" aria-hidden="true"><span>{{ t('Your skills','مهاراتك') }}</span><div class="match-visual-line"><i></i><i></i><i></i></div><span>{{ t('Relevant opportunities','فرص ذات صلة') }}</span></div></section>
+<section class="shell map-section"><div><h2>{{ t('Access beyond the workplace.','إمكانية الوصول خارج مكان العمل.') }}</h2><p>{{ t('Explore the accessibility map to discover available location information. Map details are informational, not verified accessibility assessments.','استكشف خريطة إمكانية الوصول للتعرف على بيانات المواقع المتاحة. معلومات الخريطة إرشادية وليست تقييماً موثقاً لإمكانية الوصول.') }}</p></div><a class="btn btn-outline" href="{{ url_for('views.accessibility_map') }}">{{ t('Explore accessibility map','استكشف خريطة الوصول') }} <span class="arrow" aria-hidden="true">↗</span></a></section>
+{% endblock %}

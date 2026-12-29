@@ -1,0 +1,149 @@
+name: AbilityHire Quality Gates
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abilityhire-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PYTHON_DOTENV_DISABLED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_NO_CACHE_DIR: "1"
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  ABILITYHIRE_ENV: local
+  # Unit tests use mocked developer/vector routes; the explicit release
+  # build gate below enforces the release policy on installed dependencies.
+  ABILITYHIRE_PROFILE: development
+  MYSQL_HOST: "127.0.0.1"
+  MYSQL_PORT: "1"
+  MYSQL_DB: "ci_no_database"
+  MYSQL_USER: "ci_no_database"
+  MYSQL_PASSWORD: "ci-no-real-password"
+  PUBLIC_BASE_URL: ""
+  GMAIL_USERNAME: ""
+  GMAIL_PASSWORD: ""
+
+jobs:
+  release-quality:
+    name: Release build and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config default-libmysqlclient-dev
+      - name: Install CPU-only PyTorch from official index
+        run: |
+          # The specialized CPU index also hosts outdated build dependencies.
+          # Install the audited setuptools floor from PyPI before resolving torch.
+          python -m pip install --index-url https://pypi.org/simple --upgrade "setuptools>=84.1.0"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -c 'from importlib.metadata import version; print("torch==" + version("torch")); print("setuptools>=84.1.0")' > "$RUNNER_TEMP/torch-constraint.txt"
+      - name: Install clean release dependencies
+        run: |
+          python -m pip install -c "$RUNNER_TEMP/torch-constraint.txt" -r requirements-release.txt
+          python -m pip check
+          python - <<'PY'
+          import torch
+          from importlib.metadata import distributions
+          assert torch.version.cuda is None and torch.version.hip is None
+          assert not any(d.metadata["Name"].lower().startswith(("nvidia-", "cuda-toolkit")) for d in distributions())
+          assert torch.ones(2, device="cpu").sum().item() == 2
+          print("PASS | CPU-only PyTorch and tensor smoke test")
+          PY
+      - name: Validate release build and imports
+        env:
+          ABILITYHIRE_PROFILE: release
+        run: |
+          python -m compileall -q website tests main.py serve.py deployment_config.py observability_core.py monitoring_qa.py ci_quality_gate.py
+          python - <<'PY'
+          from deployment_config import validate_release_dependencies
+          from website import create_app
+          validate_release_dependencies({"ABILITYHIRE_PROFILE": "release"})
+          app = create_app()
+          assert app.config["ABILITYHIRE_PROFILE"] == "release"
+          assert app.config["VECTOR_MATCHING_ENABLED"] is False
+          assert not app.debug
+          assert app.test_client().get("/health/live").status_code == 200
+          print("PASS | Release imports, dependency hold, and liveness")
+          PY
+      - name: Check candidate preflight and release input fingerprints
+        run: python release_readiness.py --version 0.1.0-rc.1
+      - name: Run Python test suite
+        run: python ci_quality_gate.py tests
+      - name: Run Node syntax and unit tests
+        run: |
+          node --version
+          node --check accessibility_audit.cjs
+          node --check authenticated_accessibility_audit.cjs
+          node --test tests/test_*.cjs
+      - name: Audit installed release dependencies
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install -c "$RUNNER_TEMP/torch-constraint.txt" -r requirements-audit.txt
+          python -m pip check
+          # Audit an exact inventory of the already-installed environment.
+          # PyPI does not publish the official CPU wheel's +cpu suffix.
+          python ci_quality_gate.py audit-inventory --report "$RUNNER_TEMP/installed-audit.txt"
+          python -m pip_audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/installed-audit.txt"
+
+  static-security:
+    name: Static security scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Install Bandit
+        run: python -m pip install "bandit>=1.8,<2"
+      - name: Scan runtime source and evaluate policy
+        run: |
+          python -m bandit -r website main.py serve.py deployment_config.py observability_core.py -f json -o "$RUNNER_TEMP/bandit.json" --exit-zero
+          python ci_quality_gate.py bandit --report "$RUNNER_TEMP/bandit.json"
+          rm -f "$RUNNER_TEMP/bandit.json"
+
+  required-gate:
+    name: Release quality gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: ${{ always() }}
+    needs: [release-quality, static-security]
+    steps:
+      - name: Require success of every upstream gate
+        env:
+          RELEASE_RESULT: ${{ needs.release-quality.result }}
+          SECURITY_RESULT: ${{ needs.static-security.result }}
+        run: |
+          printf 'Release checks: %s\nStatic security: %s\n' "$RELEASE_RESULT" "$SECURITY_RESULT"
+          test "$RELEASE_RESULT" = success
+          test "$SECURITY_RESULT" = success
+          echo "Automated release quality gate passed. No deployment performed."

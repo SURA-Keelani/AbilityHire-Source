@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Saved jobs','الوظائف المحفوظة') }} | AbilityHire{% endblock %}
+{% block content %}
+<section class="shell workspace section-space">
+{{ shortcuts(session.get('role')) }}
+<div class="workspace-heading"><div><h1>{{ t('Saved jobs','الوظائف المحفوظة') }}</h1><p>{{ t('Revisit the opportunities you want to explore.','راجع الفرص التي ترغب باستكشافها.') }}</p></div><a class="btn btn-outline" href="{{ url_for('views.public_jobs') }}">{{ t('Find jobs','فرص العمل') }}</a></div>
+{% if favorite_jobs %}<div class="job-grid">{% for job in favorite_jobs %}<article class="job-card"><div class="job-top"><span class="job-avatar" aria-hidden="true">{{ (job.jobtitle or 'J')[:1]|upper }}</span><span class="tag">{{ t('Open','متاحة') if job.status=='Open' else t('Not open','غير متاحة') }}</span></div><h3>{{ job.jobtitle }}</h3><p class="job-meta">{{ job.city }} · {{ job.salary }} USD</p><p>{{ job.postingdate }}</p><div class="job-actions">{% if job.status=='Open' %}<a class="btn btn-primary" href="{{ url_for('views.public_jobs', q=job.jobtitle, location=job.city) }}">{{ t('Find listing','عرض الإعلان') }}</a>{% endif %}<form method="post" action="{{ url_for('views.remove_favorite') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}"><input type="hidden" name="job_id" value="{{ job.jobID }}"><button class="btn btn-outline">{{ t('Remove','إزالة') }}</button></form></div></article>{% endfor %}</div>{% else %}<div class="empty-state"><h3>{{ t('No saved jobs yet.','لا توجد وظائف محفوظة بعد.') }}</h3><p>{{ t('Save roles from the job board to revisit later.','احفظ الوظائف من لوحة الفرص للعودة إليها لاحقاً.') }}</p><a class="btn btn-outline" href="{{ url_for('views.public_jobs') }}">{{ t('Explore jobs','استكشف الوظائف') }}</a></div>{% endif %}
+</section>
+{% endblock %}

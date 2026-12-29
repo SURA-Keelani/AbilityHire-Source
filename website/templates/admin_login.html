@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Administrator sign in','دخول مسؤول المنصة') }} | AbilityHire{% endblock %}
+{% block content %}
+<section class="auth-layout"><aside class="auth-aside"><h1>{{ t('Platform administration','إدارة المنصة') }}</h1><p>{{ t('Restricted workspace for authorized administrators.','مساحة عمل مخصصة لمسؤولي المنصة المصرح لهم.') }}</p></aside>
+<div class="auth-panel"><form class="auth-form" method="post" action="{{ url_for('admin.login') }}"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}">
+<h2>{{ t('Administrator sign in','دخول مسؤول المنصة') }}</h2><input type="hidden" name="admin_csrf" value="{{ admin_csrf }}">
+<div class="fields"><label class="field">{{ t('Username','اسم المستخدم') }}<input name="username" autocomplete="username" maxlength="40" required></label><label class="field">{{ t('Password','كلمة المرور') }}<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label></div>
+<button class="btn btn-primary btn-wide" type="submit">{{ t('Sign in','تسجيل الدخول') }}</button><p class="form-footer"><a class="text-link" href="{{ url_for('auth.login') }}">{{ t('Return to regular sign in','العودة إلى تسجيل الدخول العادي') }}</a></p></form></div></section>
+{% endblock %}

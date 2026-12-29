@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Edit profile','تعديل الملف الشخصي') }} | AbilityHire{% endblock %}
+{% block content %}
+<section class="shell workspace section-space">
+{{ shortcuts(session.get('role')) }}
+<div class="workspace-heading"><div><h1>{{ t('Edit profile','تعديل الملف الشخصي') }}</h1><p>{{ t('Keep your information up to date.','حافظ على تحديث معلوماتك.') }}</p></div></div>
+<form method="post" class="path-card edit-form fields"><input type="hidden" name="form_csrf" value="{{ form_csrf_token() }}"><label class="field">{{ t('Email address (read only)','البريد الإلكتروني (للقراءة فقط)') }}<input type="email" value="{{ email }}" readonly></label><div class="two-fields"><label class="field">{{ t('First name','الاسم الأول') }}<input name="firstName" type="text" maxlength="50" value="{{ fname or '' }}" required></label><label class="field">{{ t('Last name','اسم العائلة') }}<input name="lastName" type="text" maxlength="50" value="{{ lname or '' }}" required></label><label class="field">{{ t('Phone','الهاتف') }}<input name="phone" type="tel" maxlength="15" value="{{ phone or '' }}" required></label><label class="field">{{ t('City','المدينة') }}<input name="city" type="text" maxlength="255" value="{{ city or '' }}" required></label></div><div class="job-actions"><button class="btn btn-primary" type="submit">{{ t('Save changes','حفظ التغييرات') }}</button><a class="btn btn-outline" href="{{ url_for('views.profile') }}">{{ t('Cancel','إلغاء') }}</a></div></form>
+</section>
+{% endblock %}
